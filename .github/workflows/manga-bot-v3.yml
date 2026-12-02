@@ -1,0 +1,36 @@
+name: Boting Manga Bot V3 Commands
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/10 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: manga-bot-v3-commands
+  cancel-in-progress: false
+jobs:
+  commands:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run tests
+        run: python manga_bot_v3.py --mode test
+      - name: Read Telegram commands
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ALLOWED_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python manga_bot_v3.py --mode poll
+      - name: Persist tracking and command offset
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manga_tracked.json telegram_offset.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update manga bot state"
+            git push
+          fi
